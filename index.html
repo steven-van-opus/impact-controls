@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Impact Controls</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1b1631;color:#f1f3e8;font:17px system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:42px 24px}h1{font-size:clamp(42px,8vw,80px);line-height:1;letter-spacing:-.08em;margin:0}p{color:#d1c8e2}.layout{margin-top:28px;display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:18px}.scene{position:relative;border:1px solid #806caa;border-radius:16px;overflow:hidden;min-height:300px;background:#2f2453;display:grid;place-items:center;isolation:isolate}.scene svg{width:100%;height:auto;display:block}.scene .core{fill:#b3ee91}.scene[data-mode="preview"] .core{fill:#d1a0ef}.scene .rays{opacity:.3}.scene[data-burst="yes"] .rays{animation:flash .42s ease-out}.scene[data-burst="yes"] .core{animation:pop .42s ease-out;transform-box:fill-box;transform-origin:center}@keyframes pop{35%{transform:scale(1.16)}100%{transform:scale(1)}}@keyframes flash{0%,30%{opacity:1}100%{opacity:.3}}.panel{margin:0;border:1px solid #776699;border-radius:16px;padding:22px;background:#282144;display:grid;align-content:start;gap:20px}.panel>label{display:grid;gap:6px}.panel input[type=checkbox]{width:20px;height:20px;margin:0}.panel input{accent-color:#bcf29a}.panel label.toggle{display:flex;gap:9px;align-items:center}.panel output{color:#cefeb2;font-weight:bold}button{border:0;border-radius:8px;background:#bcf29a;color:#252138;padding:13px 17px;font:700 17px system-ui,sans-serif;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #ffcf7c;outline-offset:3px}#status{min-height:2em;margin:0;font-size:15px}@media(max-width:700px){.layout{grid-template-columns:1fr}.scene{min-height:240px}}@media(prefers-reduced-motion:reduce){.scene[data-burst="yes"] .rays,.scene[data-burst="yes"] .core{animation:none}}
+</style>
+<main>
+<h1>Impact Controls</h1><p>Set a signal level, preview the shape, and send a pulse with native web controls.</p>
+<div class="layout">
+  <div class="scene" data-mode="preview" id="scene" aria-hidden="true">
+    <svg viewBox="0 0 720 475" role="presentation">
+      <defs><pattern id="grid" width="47" height="47" patternUnits="userSpaceOnUse"><path d="M47 0H0v47" fill="none" stroke="#49406c" stroke-width="1"/></pattern></defs>
+      <path d="M0 0h720v475H0z" fill="url(#grid)"/>
+      <path class="rays" d="M360 18l0 104m0 335V352M112 70l145 94m207 150l144 94m0-337L463 164M257 314l-145 94M85 238h164m220 0h166" stroke="#cca6fa" stroke-width="5" />
+      <circle cx="360" cy="238" r="140" fill="#312b58" stroke="#8c79b5" stroke-width="3" stroke-dasharray="8 9"/>
+      <circle cx="360" cy="238" r="105" fill="#181632" stroke="#b39dd2" stroke-width="2" />
+      <path class="core" id="core" d="M365 159l65 68-60 94-34-57-45-33 74-72z"/>
+      <path d="M67 417h112m-112 15h65m410-15h112m-65 15h65M67 42h112m363 0h112" stroke="#806ca2" stroke-width="3"/>
+      <rect x="273" y="402" width="174" height="9" rx="4.5" fill="#6a5d90"/>
+      <rect id="trace" x="273" y="402" width="110" height="9" rx="4.5" fill="#bcf29a"/>
+    </svg>
+  </div>
+  <form class="panel">
+    <label>Signal level <output id="level" for="power">64%</output><input type="range" id="power" min="0" max="100" value="64"></label>
+    <label class="toggle"><input type="checkbox" id="arm"> Arm live pulse</label>
+    <button type="submit">Send pulse</button>
+    <p id="status" role="status">Preview mode. Arm the pulse to try it.</p>
+  </form>
+</div>
+</main>
+<script>
+const scene=document.querySelector('#scene');
+const power=document.querySelector('#power');
+const arm=document.querySelector('#arm');
+const status=document.querySelector('#status');
+let pulses=0;
+let clear;
+function update(){
+  document.querySelector('#level').value=power.value+'%';
+  document.querySelector('#trace').setAttribute('width',String(power.value*1.74));
+}
+power.addEventListener('input',update);
+arm.addEventListener('change',()=>{
+  scene.dataset.mode=arm.checked?'live':'preview';
+  status.textContent=arm.checked?'Live pulse armed.':'Preview mode. Arm the pulse to try it.';
+});
+document.querySelector('form').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!arm.checked){status.textContent='Arm the live pulse first.';return}
+  if(Number(power.value)===0){status.textContent='Set the signal level above zero.';return}
+  pulses++;
+  status.textContent='Pulse '+pulses+' sent at '+power.value+'%.';
+  scene.dataset.burst='no';
+  // Reading layout lets a quick consecutive pulse restart the CSS animation.
+  void scene.offsetWidth;
+  scene.dataset.burst='yes';
+  clearTimeout(clear);
+  clear=setTimeout(()=>{scene.dataset.burst='no'},420);
+});
+update();
+</script></html>
